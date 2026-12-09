@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>ZARVEX | زروکس</title>
+  <style>
+    :root{--ink:#172033;--muted:#667085;--brand:#6d3df5;--brand2:#19b68b;--bg:#f5f6fa;--line:#e7e9f0}
+    *{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+    a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}
+    .top{background:#111827;color:#fff;padding:10px 5%;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px}
+    header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+    .nav{max-width:1180px;margin:auto;padding:14px 18px;display:flex;align-items:center;gap:18px}
+    .logo{font-size:25px;font-weight:900;color:var(--brand);letter-spacing:1px;white-space:nowrap}.logo small{display:block;font-size:11px;color:var(--muted);letter-spacing:0}
+    .search{flex:1;display:flex;gap:8px}.search input{width:100%;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#f8f9fc}
+    .btn{border:0;border-radius:12px;padding:12px 16px;background:var(--brand);color:white;cursor:pointer;font-weight:bold}
+    .btn.green{background:var(--brand2)}.btn.light{background:#f0edff;color:var(--brand)}
+    .country{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+    main{max-width:1180px;margin:24px auto;padding:0 18px}
+    .hero{background:linear-gradient(120deg,#20134f,#6d3df5 65%,#19b68b);border-radius:22px;color:white;padding:34px 28px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px;align-items:center}
+    .hero h1{font-size:clamp(25px,4vw,40px);margin:0 0 12px}.hero p{line-height:2;color:#eee;margin:0 0 18px}
+    .hero-card{background:#ffffff1c;border:1px solid #ffffff44;border-radius:18px;padding:20px;text-align:center;font-size:48px}
+    .section-title{display:flex;justify-content:space-between;align-items:center;margin:28px 0 14px}.section-title h2{font-size:20px;margin:0}
+    .cats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}.cat{background:white;border:1px solid var(--line);border-radius:15px;padding:17px 8px;text-align:center;cursor:pointer}.cat b{display:block;font-size:26px;margin-bottom:8px}.cat span{font-size:13px}
+    .tools{display:flex;gap:10px;flex-wrap:wrap}.tools select{border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.card{background:white;border:1px solid var(--line);border-radius:16px;overflow:hidden}.pic{height:135px;background:linear-gradient(135deg,#eeeaff,#e8fbf4);display:grid;place-items:center;font-size:52px}.cardbody{padding:13px}.card h3{font-size:15px;margin:0 0 8px}.price{color:var(--brand);font-weight:bold;margin:8px 0}.meta{font-size:12px;color:var(--muted);margin:7px 0 12px}.card .btn{width:100%;padding:10px}
+    .empty{background:#fff;border:1px dashed #c9cadd;padding:24px;text-align:center;border-radius:14px;color:var(--muted);grid-column:1/-1}
+    .panel{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px;margin-top:28px}.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.formgrid input,.formgrid select,.formgrid textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff}.formgrid textarea{grid-column:1/-1;min-height:80px}
+    footer{margin-top:40px;background:#111827;color:#fff;padding:30px 18px}.foot{max-width:1180px;margin:auto;display:grid;grid-template-columns:2fr 1fr 1fr;gap:25px}.foot p{color:#cbd0dc;line-height:2;font-size:13px}.social{display:flex;gap:9px;flex-wrap:wrap}.social a{background:#ffffff17;border:1px solid #ffffff30;padding:9px 12px;border-radius:10px;font-size:13px}
+    .note{font-size:12px;color:var(--muted);line-height:1.9;margin-top:12px}
+    .modal{display:none;position:fixed;inset:0;background:#101828aa;z-index:20;align-items:center;justify-content:center;padding:16px}
+    .modal.show{display:flex}.modalbox{background:#fff;border-radius:18px;padding:22px;width:min(100%,430px);box-shadow:0 20px 60px #0003}
+    .modalhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+    .modalhead h2{margin:0;font-size:20px}.close{border:0;background:#f1f2f6;border-radius:9px;padding:7px 11px;cursor:pointer}
+    .authform{display:grid;gap:11px}.authform input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px}
+    .authswitch{font-size:13px;color:var(--muted);text-align:center;margin-top:14px}.authswitch button{border:0;background:none;color:var(--brand);font-weight:bold;cursor:pointer}
+    @media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.cats{grid-template-columns:repeat(3,1fr)}.hero{grid-template-columns:1fr}.hero-card{display:none}.foot{grid-template-columns:1fr 1fr}}
+    @media(max-width:560px){.nav{flex-wrap:wrap}.search{order:3;flex-basis:100%}.country{margin-right:auto}.grid{grid-template-columns:1fr 1fr}.formgrid{grid-template-columns:1fr}.foot{grid-template-columns:1fr}.top{font-size:11px}}
+  </style>
+</head>
+<body>
+  <div class="top"><span>🇮🇷 بازار ایران &nbsp; | &nbsp; 🇦🇫 بازار افغانستان</span><span>خرید و فروش آسان در یک بازار مشترک</span></div>
+  <header>
+    <div class="nav">
+      <a class="logo" href="#">ZARVEX <small>زروکس | بازار آنلاین</small></a>
+      <div class="search"><input id="searchInput" type="search" placeholder="دنبال چه چیزی می‌گردی؟"><button class="btn" onclick="renderListings()">جست‌وجو</button></div>
+      <select class="country" id="language" aria-label="انتخاب زبان" onchange="setLanguage(this.value)">
+        <option value="fa">فارسی</option><option value="ps">دری/پښتو</option><option value="en">English</option>
+      </select>
+      <select class="country" id="country" onchange="renderListings()"><option value="IR">🇮🇷 ایران</option><option value="AF">🇦🇫 افغانستان</option></select>
+      <button class="btn light" type="button" onclick="openAuth('login')">ورود</button>
+      <button class="btn" type="button" onclick="openAuth('register')">ثبت‌نام</button>
+      <a class="btn green" href="#add">＋ ثبت آگهی</a>
+    </div>
+  </header>
+  <main>
+    <section class="hero">
+      <div><h1>هر چیزی را پیدا کن، هر چیزی را بفروش!</h1><p>زروکس؛ بازار آنلاین برای مردم ایران و افغانستان. آگهی بگذار، جست‌وجو کن و مستقیم با فروشنده ارتباط بگیر.</p><a class="btn green" href="#add">رایگان آگهی ثبت کن</a></div>
+      <div class="hero-card">🛍️<div style="font-size:17px;margin-top:10px">ZARVEX MARKET</div><div style="font-size:13px;margin-top:8px">ایران 🇮🇷 · افغانستان 🇦🇫</div></div>
+    </section>
+    <div class="section-title"><h2>دسته‌بندی‌ها</h2></div>
+    <section class="cats">
+      <button class="cat" onclick="chooseCategory('موبایل و دیجیتال')"><b>📱</b><span>موبایل و دیجیتال</span></button>
+      <button class="cat" onclick="chooseCategory('خانه و آشپزخانه')"><b>🏠</b><span>خانه و آشپزخانه</span></button>
+      <button class="cat" onclick="chooseCategory('وسایل نقلیه')"><b>🚗</b><span>وسایل نقلیه</span></button>
+      <button class="cat" onclick="chooseCategory('پوشاک')"><b>👕</b><span>پوشاک</span></button>
+      <button class="cat" onclick="chooseCategory('خدمات')"><b>🧰</b><span>خدمات</span></button>
+      <button class="cat" onclick="chooseCategory('سایر')"><b>📦</b><span>سایر</span></button>
+    </section>
+    <div class="section-title"><h2>آگهی‌های زروکس</h2><div class="tools"><select id="categoryFilter" onchange="renderListings()"><option value="">همه دسته‌ها</option><option>موبایل و دیجیتال</option><option>خانه و آشپزخانه</option><option>وسایل نقلیه</option><option>پوشاک</option><option>خدمات</option><option>سایر</option></select></div></div>
+    <section class="grid" id="listingGrid"></section>
+    <section class="panel" id="add">
+      <div class="section-title" style="margin-top:0"><h2>＋ ثبت آگهی رایگان</h2></div>
+      <form id="listingForm" class="formgrid">
+        <input id="title" required maxlength="70" placeholder="عنوان آگهی">
+        <select id="newCategory" required><option value="">انتخاب دسته‌بندی</option><option>موبایل و دیجیتال</option><option>خانه و آشپزخانه</option><option>وسایل نقلیه</option><option>پوشاک</option><option>خدمات</option><option>سایر</option></select>
+        <input id="price" required placeholder="قیمت (عدد)" inputmode="numeric">
+        <input id="phone" required placeholder="شماره تماس با پیش‌شماره کشور" inputmode="tel">
+        <input id="city" required placeholder="شهر">
+        <select id="currency"><option value="تومان">تومان (ایران)</option><option value="افغانی">افغانی (افغانستان)</option></select>
+        <textarea id="description" placeholder="توضیحات کوتاه (اختیاری)"></textarea>
+        <button class="btn green" type="submit">ثبت آگهی در این دستگاه</button>
+      </form>
+      <p class="note">این نسخه نمایشی است: آگهی‌ها فعلاً فقط در همین مرورگر ذخیره می‌شوند. برای انتشار عمومی، حساب کاربری، بارگذاری عکس و مدیریت آگهی‌ها باید به پایگاه داده و سرور متصل شود.</p>
+    </section>
+  </main>
+  <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" onclick="if(event.target===this)closeAuth()">
+    <div class="modalbox">
+      <div class="modalhead"><h2 id="authTitle">ورود به زروکس</h2><button class="close" type="button" onclick="closeAuth()">✕</button></div>
+      <form class="authform" id="authForm">
+        <input id="authName" placeholder="نام کامل" autocomplete="name" style="display:none">
+        <input id="authPhone" type="tel" placeholder="شماره موبایل با پیش‌شماره کشور" autocomplete="tel" required>
+        <input id="authPassword" type="password" placeholder="رمز عبور" autocomplete="current-password" required minlength="4">
+        <button class="btn" id="authSubmit" type="submit">ورود</button>
+      </form>
+      <div class="authswitch"><span id="authSwitchText">حساب کاربری نداری؟</span> <button type="button" id="authSwitchButton" onclick="openAuth('register')">ثبت‌نام کن</button></div>
+      <p class="note">این بخش فعلاً نمایشی است و اطلاعات ورود را به سرور ارسال نمی‌کند. برای ورود واقعی باید احراز هویت امن و پایگاه داده راه‌اندازی شود.</p>
+    </div>
+  </div>
+  <footer>
+    <div class="foot">
+      <div><div class="logo" style="color:#fff">ZARVEX</div><p>زروکس؛ بازار آنلاین ایران و افغانستان. خرید و فروش ساده‌تر، ارتباط مستقیم‌تر.</p><p>© ZARVEX — نسخه آزمایشی</p></div>
+      <div><h3>ارتباط با ما</h3><p>تلفن ایران: <a id="iranPhone" href="tel:+989000000000">+98 900 000 0000</a><br>تلفن افغانستان: <a id="afghanPhone" href="tel:+93700000000">+93 700 000 000</a></p></div>
+      <div><h3>شبکه‌های اجتماعی</h3><div class="social">
+        <a id="whatsappLink" href="https://wa.me/" target="_blank" rel="noopener">واتساپ</a>
+        <a id="instagramLink" href="https://instagram.com/" target="_blank" rel="noopener">اینستاگرام</a>
+        <a id="telegramLink" href="https://t.me/" target="_blank" rel="noopener">تلگرام</a>
+        <a id="youtubeLink" href="https://youtube.com/" target="_blank" rel="noopener">یوتیوب</a>
+      </div><p class="note" style="color:#cbd0dc">پیوندها و شماره‌ها نمونه‌اند و باید با اطلاعات واقعی مدیر جایگزین شوند.</p></div>
+    </div>
+  </footer>
+<script>
+  const sampleListings = [
+    {title:"گوشی هوشمند تمیز و سالم",category:"موبایل و دیجیتال",price:"۸٬۵۰۰٬۰۰۰",currency:"تومان",city:"تهران",country:"IR",phone:"09000000000",icon:"📱"},
+    {title:"میز و صندلی خانگی",category:"خانه و آشپزخانه",price:"۴٬۰۰۰٬۰۰۰",currency:"تومان",city:"مشهد",country:"IR",phone:"09000000000",icon:"🪑"},
+    {title:"لباس نو",category:"پوشاک",price:"۱٬۲۰۰",currency:"افغانی",city:"کابل",country:"AF",phone:"0700000000",icon:"👕"},
+    {title:"خدمات تعمیرات",category:"خدمات",price:"توافقی",currency:"افغانی",city:"هرات",country:"AF",phone:"0700000000",icon:"🧰"}
+  ];
+  const icons={"موبایل و دیجیتال":"📱","خانه و آشپزخانه":"🏠","وسایل نقلیه":"🚗","پوشاک":"👕","خدمات":"🧰","سایر":"📦"};
+  function getUserListings(){try{return JSON.parse(localStorage.getItem("zarvexListings")||"[]")}catch(e){return []}}
+  let authMode = "login";
+  function openAuth(mode){
+    authMode=mode;
+    const isRegister=mode==="register";
+    document.getElementById("authTitle").textContent=isRegister?"ایجاد حساب زروکس":"ورود به زروکس";
+    document.getElementById("authName").style.display=isRegister?"block":"none";
+    document.getElementById("authName").required=isRegister;
+    document.getElementById("authPassword").autocomplete=isRegister?"new-password":"current-password";
+    document.getElementById("authSubmit").textContent=isRegister?"ایجاد حساب":"ورود";
+    document.getElementById("authSwitchText").textContent=isRegister?"قبلاً حساب ساخته‌ای؟":"حساب کاربری نداری؟";
+    document.getElementById("authSwitchButton").textContent=isRegister?"وارد شو":"ثبت‌نام کن";
+    document.getElementById("authSwitchButton").onclick=()=>openAuth(isRegister?"login":"register");
+    document.getElementById("authModal").classList.add("show");
+  }
+  function closeAuth(){document.getElementById("authModal").classList.remove("show")}
+  document.getElementById("authForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    alert(authMode==="register"?"فرم ثبت‌نام آماده است؛ برای فعال‌شدن باید به سرور متصل شود.":"فرم ورود آماده است؛ برای فعال‌شدن باید به سرور متصل شود.");
+  });
+  const translations={
+    fa:{tagline:"زروکس | بازار آنلاین",search:"دنبال چه چیزی می‌گردی؟",searchBtn:"جست‌وجو",login:"ورود",register:"ثبت‌نام",add:"＋ ثبت آگهی",hero:"هر چیزی را پیدا کن، هر چیزی را بفروش!",heroDesc:"زروکس؛ بازار آنلاین برای مردم ایران و افغانستان. آگهی بگذار، جست‌وجو کن و مستقیم با فروشنده ارتباط بگیر."},
+    ps:{tagline:"زروکس | انلاین بازار",search:"څه شی لټوئ؟",searchBtn:"لټون",login:"ننوتل",register:"نوم‌لیکنه",add:"＋ اعلان ثبت کړئ",hero:"هر څه ومومئ، هر څه وپلورئ!",heroDesc:"زروکس؛ د ایران او افغانستان خلکو لپاره انلاین بازار. اعلان خپور کړئ او له پلورونکي سره مستقیم اړیکه ونیسئ."},
+    en:{tagline:"ZARVEX | Online Marketplace",search:"What are you looking for?",searchBtn:"Search",login:"Log in",register:"Sign up",add:"＋ Post an ad",hero:"Find anything. Sell anything!",heroDesc:"ZARVEX is a marketplace for Iran and Afghanistan. Post listings, search products and contact sellers directly."}
+  };
+  function setLanguage(lang){
+    const t=translations[lang]||translations.fa;
+    document.documentElement.lang=lang==="ps"?"ps":lang;
+    document.documentElement.dir=lang==="en"?"ltr":"rtl";
+    document.querySelector(".logo small").textContent=t.tagline;
+    document.getElementById("searchInput").placeholder=t.search;
+    document.querySelector(".search .btn").textContent=t.searchBtn;
+    const navButtons=document.querySelectorAll(".nav > button");
+    if(navButtons[0])navButtons[0].textContent=t.login;
+    if(navButtons[1])navButtons[1].textContent=t.register;
+    document.querySelector(".nav > a.btn.green").textContent=t.add;
+    document.querySelector(".hero h1").textContent=t.hero;
+    document.querySelector(".hero p").textContent=t.heroDesc;
+  }
+  function renderListings(){
+    const country=document.getElementById("country").value, q=document.getElementById("searchInput").value.trim().toLowerCase(), cat=document.getElementById("categoryFilter").value;
+    const all=[...getUserListings(),...sampleListings].filter(x=>x.country===country).filter(x=>!cat||x.category===cat).filter(x=>(x.title+" "+x.city+" "+x.category).toLowerCase().includes(q));
+    const grid=document.getElementById("listingGrid");
+    if(!all.length){grid.innerHTML='<div class="empty">هنوز آگهی‌ای در این بخش نیست. اولین آگهی را ثبت کن.</div>';return}
+    grid.innerHTML=all.map(x=>`<article class="card"><div class="pic">${x.icon||icons[x.category]||"📦"}</div><div class="cardbody"><h3>${escapeHtml(x.title)}</h3><div class="price">${escapeHtml(x.price)} ${escapeHtml(x.currency)}</div><div class="meta">📍 ${escapeHtml(x.city)} · ${escapeHtml(x.category)}</div><a class="btn" href="https://wa.me/${String(x.phone).replace(/\D/g,'')}" target="_blank" rel="noopener">تماس با فروشنده</a></div></article>`).join("");
+  }
+  function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+  function chooseCategory(c){document.getElementById("categoryFilter").value=c;renderListings();document.getElementById("listingGrid").scrollIntoView({behavior:"smooth"})}
+  document.getElementById("listingForm").addEventListener("submit",e=>{
+    e.preventDefault();
+    const country=document.getElementById("country").value;
+    const item={title:document.getElementById("title").value.trim(),category:document.getElementById("newCategory").value,price:document.getElementById("price").value.trim(),phone:document.getElementById("phone").value.trim(),city:document.getElementById("city").value.trim(),currency:document.getElementById("currency").value,description:document.getElementById("description").value.trim(),country};
+    if(!item.title||!item.category||!item.phone||!item.city){alert("لطفاً موارد ضروری را کامل کن.");return}
+    const arr=getUserListings();arr.unshift(item);localStorage.setItem("zarvexListings",JSON.stringify(arr));
+    e.target.reset();alert("آگهی در همین مرورگر ذخیره شد. برای انتشار عمومی باید سرور فعال شود.");renderListings();
+  });
+  renderListings();
+</script>
+</body>
+</html>
