@@ -1,6 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 const Kavenegar = require("kavenegar");
+const crypto = require("crypto");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -11,6 +12,8 @@ app.use(express.json());
 const otpStore = new Map();
 const resendStore = new Map();
 
+const adminSessions = new Map();
+
 app.get("/", (req, res) => {
   res.send("ZARVEX API is running");
 });
@@ -19,28 +22,38 @@ app.get("/health", (req, res) => {
   res.json({ ok: true, service: "ZARVEX API" });
 });
 
+// Send OTP using Kavenegar
 function sendKavenegarOtp(phone, code) {
   return new Promise((resolve, reject) => {
     const apiKey = process.env.KAVENEGAR_API_KEY;
     const template = process.env.KAVENEGAR_TEMPLATE;
 
     if (!apiKey || !template) {
-      return reject(new Error("Kavenegar settings are missing"));
+      return reject(new Error("Kavenegar configuration is missing"));
     }
 
-    const api = Kavenegar.KavenegarApi({ apikey: apiKey });
-
-    api.VerifyLookup({
-      receptor: phone,
-      token: String(code),
-      template: template
-    }, (response, status) => {
-      if (status === 200) resolve(response);
-      else reject(new Error("Kavenegar error: " + status));
+    const api = Kavenegar.KavenegarApi({
+      apikey: apiKey
     });
+
+    api.VerifyLookup(
+      {
+        receptor: phone,
+        token: String(code),
+        template: template
+      },
+      (response, status) => {
+        if (status === 200) {
+          resolve(response);
+        } else {
+          reject(new Error("Kavenegar error: " + status));
+        }
+      }
+    );
   });
 }
 
+// Send OTP
 app.post("/send-otp", async (req, res) => {
   try {
     const phone = String(req.body.phone || "").trim();
@@ -48,7 +61,7 @@ app.post("/send-otp", async (req, res) => {
     if (!/^09\d{9}$/.test(phone)) {
       return res.status(400).json({
         ok: false,
-        message: "شماره موبایل نامعتبر است."
+        message: "Invalid phone number"
       });
     }
 
@@ -57,7 +70,7 @@ app.post("/send-otp", async (req, res) => {
     if (now - (resendStore.get(phone) || 0) < 60000) {
       return res.status(429).json({
         ok: false,
-        message: "۶۰ ثانیه صبر کنید."
+        message: "Please wait 60 seconds"
       });
     }
 
@@ -73,17 +86,22 @@ app.post("/send-otp", async (req, res) => {
 
     resendStore.set(phone, now);
 
-    res.json({ ok: true, message: "کد ارسال شد." });
+    res.json({
+      ok: true,
+      message: "OTP sent successfully"
+    });
 
   } catch (error) {
     console.error(error.message);
+
     res.status(500).json({
       ok: false,
-      message: "ارسال کد ناموفق بود."
+      message: "Failed to send OTP"
     });
   }
 });
 
+// Verify OTP
 app.post("/verify-otp", (req, res) => {
   const phone = String(req.body.phone || "").trim();
   const code = String(req.body.code || "").trim();
@@ -91,7 +109,7 @@ app.post("/verify-otp", (req, res) => {
   if (!/^09\d{9}$/.test(phone) || !/^\d{6}$/.test(code)) {
     return res.status(400).json({
       ok: false,
-      message: "اطلاعات نامعتبر است."
+      message: "Invalid information"
     });
   }
 
@@ -99,9 +117,10 @@ app.post("/verify-otp", (req, res) => {
 
   if (!record || Date.now() > record.expiresAt) {
     otpStore.delete(phone);
+
     return res.status(400).json({
       ok: false,
-      message: "کد منقضی شده است."
+      message: "OTP expired"
     });
   }
 
@@ -109,16 +128,17 @@ app.post("/verify-otp", (req, res) => {
 
   if (record.attempts > 5) {
     otpStore.delete(phone);
+
     return res.status(429).json({
       ok: false,
-      message: "تعداد تلاش بیش از حد مجاز است."
+      message: "Too many attempts"
     });
   }
 
   if (record.code !== code) {
     return res.status(400).json({
       ok: false,
-      message: "کد اشتباه است."
+      message: "Incorrect OTP"
     });
   }
 
@@ -127,7 +147,81 @@ app.post("/verify-otp", (req, res) => {
   res.json({
     ok: true,
     verified: true,
-    message: "شماره تأیید شد."
+    message: "Phone number verified"
+  });
+});
+
+// Admin login
+app.post("/admin/login", (req, res) => {
+  const username = String(req.body.username || "");
+  const password = String(req.body.password || "");
+
+  const savedUsername = process.env.ADMIN_USERNAME;
+  const savedPassword = process.env.ADMIN_PASSWORD;
+
+  if (!savedUsername || !savedPassword) {
+    return res.status(500).json({
+      ok: false,
+      message: "Admin credentials are not configured"
+    });
+  }
+
+  if (username !== savedUsername || password !== savedPassword) {
+    return res.status(401).json({
+      ok: false,
+      message: "Incorrect username or password"
+    });
+  }
+
+  const token = crypto.randomBytes(32).toString("hex");
+
+  adminSessions.set(token, Date.now() + 8 * 60 * 60 * 1000);
+
+  res.json({
+    ok: true,
+    token: token,
+    message: "Admin login successful"
+  });
+});
+
+// Admin authentication middleware
+function requireAdmin(req, res, next) {
+  const authHeader = req.headers.authorization || "";
+  const token = authHeader.startsWith("Bearer ")
+    ? authHeader.slice(7)
+    : "";
+
+  const expiresAt = adminSessions.get(token);
+
+  if (!expiresAt || Date.now() > expiresAt) {
+    adminSessions.delete(token);
+
+    return res.status(401).json({
+      ok: false,
+      message: "Admin authentication required"
+    });
+  }
+
+  next();
+}
+
+// Protected admin test route
+app.get("/admin/dashboard", requireAdmin, (req, res) => {
+  res.json({
+    ok: true,
+    message: "Welcome to ZARVEX Admin Panel"
+  });
+});
+
+// Admin logout
+app.post("/admin/logout", requireAdmin, (req, res) => {
+  const token = req.headers.authorization.slice(7);
+
+  adminSessions.delete(token);
+
+  res.json({
+    ok: true,
+    message: "Logged out successfully"
   });
 });
 
