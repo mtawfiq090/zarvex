@@ -1,108 +1,245 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>مدیریت ZARVEX</title>
+<title>ZARVEX Admin Panel</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Tahoma,Arial;background:#f3f5fa;color:#222}
-header{background:#24243e;color:white;padding:20px;text-align:center}
-header h2{margin:0}
-.container{max-width:1000px;margin:25px auto;padding:15px}
-.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.card{background:white;padding:20px;border-radius:12px;text-align:center;box-shadow:0 2px 8px #ddd}
-.card strong{display:block;font-size:25px;color:#6254d9;margin-top:10px}
-h3{margin-top:30px}
-input{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin:10px 0}
-.listing{background:white;padding:15px;margin:10px 0;border-radius:10px}
-button{border:0;padding:9px 14px;border-radius:7px;cursor:pointer;margin:4px}
-.approve{background:#198754;color:white}
-.delete{background:#dc3545;color:white}
-.note{background:#fff3cd;padding:12px;border-radius:8px;line-height:2}
-@media(max-width:600px){.cards{grid-template-columns:1fr}}
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f3f8;
+    color: #222;
+}
+
+.container {
+    max-width: 450px;
+    margin: 70px auto;
+    padding: 20px;
+}
+
+.box {
+    background: white;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+}
+
+h1, h2 {
+    text-align: center;
+}
+
+h1 {
+    color: #5145cd;
+}
+
+input {
+    width: 100%;
+    padding: 14px;
+    margin: 10px 0;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 12px;
+    background: #5145cd;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #3930a5;
+}
+
+.logout {
+    background: #dc3545;
+}
+
+.message {
+    text-align: center;
+    margin-top: 15px;
+    color: #d33;
+}
+
+.hidden {
+    display: none;
+}
+
+.dashboard {
+    text-align: center;
+    line-height: 2;
+}
 </style>
 </head>
-<body>
 
-<header>
-<h2>پنل مدیریت ZARVEX</h2>
-<p>مدیریت آگهی‌های زروکس</p>
-</header>
+<body>
 
 <div class="container">
 
-<div class="note">
-این نسخه آزمایشی است. تغییرات فقط در همین مرورگر ذخیره می‌شوند.
+<div class="box" id="loginBox">
+
+<h1>ZARVEX</h1>
+<h2>Admin Login</h2>
+
+<form id="loginForm">
+
+<input
+type="text"
+id="username"
+placeholder="Username"
+required
+>
+
+<input
+type="password"
+id="password"
+placeholder="Password"
+required
+>
+
+<button type="submit">Login</button>
+
+</form>
+
+<div class="message" id="message"></div>
+
 </div>
 
-<div class="cards">
-<div class="card">کل آگهی‌ها<strong id="total">0</strong></div>
-<div class="card">در انتظار تأیید<strong id="pending">0</strong></div>
-<div class="card">تأیید شده<strong id="approved">0</strong></div>
+<div class="box hidden" id="dashboardBox">
+
+<h1>ZARVEX</h1>
+<h2>Admin Dashboard</h2>
+
+<div class="dashboard">
+<p>Welcome to ZARVEX Admin Panel.</p>
+<p>Admin authentication successful.</p>
+<p>Management modules will be added in future updates.</p>
 </div>
 
-<h3>افزودن آگهی آزمایشی</h3>
-<input id="title" placeholder="عنوان آگهی را بنویسید">
-<button class="approve" onclick="addListing()">افزودن آگهی</button>
+<button class="logout" onclick="logout()">Logout</button>
 
-<h3>فهرست آگهی‌ها</h3>
-<div id="list"></div>
+</div>
 
 </div>
 
 <script>
-let listings = JSON.parse(localStorage.getItem("zarvex_admin_listings") || "[]");
 
-function save(){
- localStorage.setItem("zarvex_admin_listings",JSON.stringify(listings));
- show();
+const API_BASE = "https://zarvex-api.onrender.com";
+
+const loginForm = document.getElementById("loginForm");
+const message = document.getElementById("message");
+
+loginForm.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    message.textContent = "Checking login...";
+
+    try {
+
+        const response = await fetch(API_BASE + "/admin/login", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                username: username,
+                password: password
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.token) {
+            throw new Error(data.message || "Login failed");
+        }
+
+        sessionStorage.setItem("zarvex_admin_token", data.token);
+
+        await loadDashboard();
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+    }
+
+});
+
+async function loadDashboard() {
+
+    const token = sessionStorage.getItem("zarvex_admin_token");
+
+    if (!token) return;
+
+    try {
+
+        const response = await fetch(API_BASE + "/admin/dashboard", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error("Session expired");
+        }
+
+        document.getElementById("loginBox").classList.add("hidden");
+        document.getElementById("dashboardBox").classList.remove("hidden");
+
+    } catch (error) {
+
+        sessionStorage.removeItem("zarvex_admin_token");
+        document.getElementById("loginBox").classList.remove("hidden");
+        document.getElementById("dashboardBox").classList.add("hidden");
+        message.textContent = error.message;
+
+    }
+
 }
 
-function addListing(){
- let title=document.getElementById("title").value.trim();
- if(!title){alert("عنوان آگهی را بنویسید");return;}
- listings.push({title:title,status:"در انتظار تأیید"});
- document.getElementById("title").value="";
- save();
+async function logout() {
+
+    const token = sessionStorage.getItem("zarvex_admin_token");
+
+    try {
+        await fetch(API_BASE + "/admin/logout", {
+            method: "POST",
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+    } catch (error) {
+        console.error(error);
+    }
+
+    sessionStorage.removeItem("zarvex_admin_token");
+
+    document.getElementById("dashboardBox").classList.add("hidden");
+    document.getElementById("loginBox").classList.remove("hidden");
+
+    loginForm.reset();
+    message.textContent = "Logged out successfully.";
+
 }
 
-function approve(i){
- listings[i].status="تأیید شده";
- save();
-}
-
-function removeListing(i){
- if(confirm("آیا از حذف این آگهی مطمئن هستید؟")){
- listings.splice(i,1);
- save();
- }
-}
-
-function show(){
- let list=document.getElementById("list");
- list.innerHTML="";
- listings.forEach((item,i)=>{
-  list.innerHTML+=`
-  <div class="listing">
-  <strong>${escapeHTML(item.title)}</strong>
-  <p>وضعیت: ${item.status}</p>
-  <button class="approve" onclick="approve(${i})">تأیید</button>
-  <button class="delete" onclick="removeListing(${i})">حذف</button>
-  </div>`;
- });
- document.getElementById("total").textContent=listings.length;
- document.getElementById("pending").textContent=listings.filter(x=>x.status==="در انتظار تأیید").length;
- document.getElementById("approved").textContent=listings.filter(x=>x.status==="تأیید شده").length;
-}
-
-function escapeHTML(text){
- return text.replace(/[&<>"']/g,c=>({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
- }[c]));
-}
-
-show();
 </script>
 
 </body>
