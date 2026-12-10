@@ -91,11 +91,12 @@
       <form class="authform" id="authForm">
         <input id="authName" placeholder="نام کامل" autocomplete="name" style="display:none">
         <input id="authPhone" type="tel" placeholder="شماره موبایل با پیش‌شماره کشور" autocomplete="tel" required>
-        <input id="authPassword" type="password" placeholder="رمز عبور" autocomplete="current-password" required minlength="4">
+        <input id="authPassword" type="password" placeholder="رمز عبور (در نسخه بعدی فعال می‌شود)" autocomplete="current-password" minlength="4" style="display:none">
+        <input id="authOtp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="کد پیامکی ۶ رقمی" maxlength="6" style="display:none">
         <button class="btn" id="authSubmit" type="submit">ورود</button>
       </form>
       <div class="authswitch"><span id="authSwitchText">حساب کاربری نداری؟</span> <button type="button" id="authSwitchButton" onclick="openAuth('register')">ثبت‌نام کن</button></div>
-      <p class="note">این بخش فعلاً نمایشی است و اطلاعات ورود را به سرور ارسال نمی‌کند. برای ورود واقعی باید احراز هویت امن و پایگاه داده راه‌اندازی شود.</p>
+      <p class="note" id="authNote">برای ثبت‌نام، شماره موبایل ایران را با فرمت 09xxxxxxxxx وارد کنید. فعلاً فقط تأیید شماره با پیامک فعال است؛ ساخت حساب و ورود کامل در مرحله بعد انجام می‌شود.</p>
     </div>
   </div>
   <footer>
@@ -119,24 +120,57 @@
   ];
   const icons={"موبایل و دیجیتال":"📱","خانه و آشپزخانه":"🏠","وسایل نقلیه":"🚗","پوشاک":"👕","خدمات":"🧰","سایر":"📦"};
   function getUserListings(){try{return JSON.parse(localStorage.getItem("zarvexListings")||"[]")}catch(e){return []}}
+  const API_BASE = "https://zarvex-api.onrender.com";
   let authMode = "login";
+  let otpSent = false;
   function openAuth(mode){
-    authMode=mode;
+    authMode=mode; otpSent=false;
     const isRegister=mode==="register";
-    document.getElementById("authTitle").textContent=isRegister?"ایجاد حساب زروکس":"ورود به زروکس";
+    document.getElementById("authForm").reset();
+    document.getElementById("authTitle").textContent=isRegister?"ثبت‌نام در زروکس":"ورود به زروکس";
     document.getElementById("authName").style.display=isRegister?"block":"none";
     document.getElementById("authName").required=isRegister;
-    document.getElementById("authPassword").autocomplete=isRegister?"new-password":"current-password";
-    document.getElementById("authSubmit").textContent=isRegister?"ایجاد حساب":"ورود";
+    document.getElementById("authPassword").style.display="none";
+    document.getElementById("authPassword").required=false;
+    document.getElementById("authOtp").style.display="none";
+    document.getElementById("authOtp").required=false;
+    document.getElementById("authPhone").disabled=false;
+    document.getElementById("authSubmit").textContent=isRegister?"ارسال کد تأیید":"ورود";
     document.getElementById("authSwitchText").textContent=isRegister?"قبلاً حساب ساخته‌ای؟":"حساب کاربری نداری؟";
     document.getElementById("authSwitchButton").textContent=isRegister?"وارد شو":"ثبت‌نام کن";
     document.getElementById("authSwitchButton").onclick=()=>openAuth(isRegister?"login":"register");
+    document.getElementById("authNote").textContent=isRegister?"شماره موبایل ایران را با فرمت 09xxxxxxxxx وارد کنید. کد تأیید از طریق پیامک ارسال می‌شود.":"ورود کامل هنوز فعال نشده است؛ فعلاً ثبت‌نام و تأیید شماره موبایل را انجام دهید.";
     document.getElementById("authModal").classList.add("show");
   }
   function closeAuth(){document.getElementById("authModal").classList.remove("show")}
-  document.getElementById("authForm").addEventListener("submit",e=>{
+  document.getElementById("authForm").addEventListener("submit",async e=>{
     e.preventDefault();
-    alert(authMode==="register"?"فرم ثبت‌نام آماده است؛ برای فعال‌شدن باید به سرور متصل شود.":"فرم ورود آماده است؛ برای فعال‌شدن باید به سرور متصل شود.");
+    if(authMode!=="register") { alert("ورود کامل هنوز راه‌اندازی نشده است. ابتدا ثبت‌نام و تأیید شماره را انجام دهید."); return; }
+    const phone=document.getElementById("authPhone").value.trim();
+    const submit=document.getElementById("authSubmit");
+    submit.disabled=true;
+    try {
+      if(!otpSent) {
+        const response=await fetch(API_BASE+"/send-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone})});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok) throw new Error(data.message||data.error||"ارسال کد انجام نشد. شماره و تنظیمات پیامک را بررسی کنید.");
+        otpSent=true;
+        document.getElementById("authOtp").style.display="block";
+        document.getElementById("authOtp").required=true;
+        document.getElementById("authPhone").disabled=true;
+        submit.textContent="تأیید کد پیامک";
+        document.getElementById("authNote").textContent="کد پیامک ارسال شد. کد ۶ رقمی را وارد کنید.";
+        alert("درخواست ارسال کد ثبت شد. پیامک را بررسی کنید.");
+      } else {
+        const code=document.getElementById("authOtp").value.trim();
+        const response=await fetch(API_BASE+"/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,code})});
+        const data=await response.json().catch(()=>({}));
+        if(!response.ok||data.verified!==true) throw new Error(data.message||data.error||"کد تأیید درست نیست یا منقضی شده است.");
+        alert("شماره موبایل با موفقیت تأیید شد. ساخت حساب و ورود کامل هنوز در مرحله بعدی توسعه است.");
+        closeAuth();
+      }
+    } catch(err) { alert(err.message||"ارتباط با سرور برقرار نشد."); }
+    finally { submit.disabled=false; }
   });
   const translations={
     fa:{tagline:"زروکس | بازار آنلاین",search:"دنبال چه چیزی می‌گردی؟",searchBtn:"جست‌وجو",login:"ورود",register:"ثبت‌نام",add:"＋ ثبت آگهی",hero:"هر چیزی را پیدا کن، هر چیزی را بفروش!",heroDesc:"زروکس؛ بازار آنلاین برای مردم ایران و افغانستان. آگهی بگذار، جست‌وجو کن و مستقیم با فروشنده ارتباط بگیر."},
