@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مدیریت ZARVEX</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial;background:#f3f5fa;color:#222}
+header{background:#24243e;color:white;padding:20px;text-align:center}
+header h2{margin:0}
+.container{max-width:1000px;margin:25px auto;padding:15px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.card{background:white;padding:20px;border-radius:12px;text-align:center;box-shadow:0 2px 8px #ddd}
+.card strong{display:block;font-size:25px;color:#6254d9;margin-top:10px}
+h3{margin-top:30px}
+input{width:100%;padding:12px;border:1px solid #ddd;border-radius:8px;margin:10px 0}
+.listing{background:white;padding:15px;margin:10px 0;border-radius:10px}
+button{border:0;padding:9px 14px;border-radius:7px;cursor:pointer;margin:4px}
+.approve{background:#198754;color:white}
+.delete{background:#dc3545;color:white}
+.note{background:#fff3cd;padding:12px;border-radius:8px;line-height:2}
+@media(max-width:600px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+<h2>پنل مدیریت ZARVEX</h2>
+<p>مدیریت آگهی‌های زروکس</p>
+</header>
+
+<div class="container">
+
+<div class="note">
+این نسخه آزمایشی است. تغییرات فقط در همین مرورگر ذخیره می‌شوند.
+</div>
+
+<div class="cards">
+<div class="card">کل آگهی‌ها<strong id="total">0</strong></div>
+<div class="card">در انتظار تأیید<strong id="pending">0</strong></div>
+<div class="card">تأیید شده<strong id="approved">0</strong></div>
+</div>
+
+<h3>افزودن آگهی آزمایشی</h3>
+<input id="title" placeholder="عنوان آگهی را بنویسید">
+<button class="approve" onclick="addListing()">افزودن آگهی</button>
+
+<h3>فهرست آگهی‌ها</h3>
+<div id="list"></div>
+
+</div>
+
+<script>
+let listings = JSON.parse(localStorage.getItem("zarvex_admin_listings") || "[]");
+
+function save(){
+ localStorage.setItem("zarvex_admin_listings",JSON.stringify(listings));
+ show();
+}
+
+function addListing(){
+ let title=document.getElementById("title").value.trim();
+ if(!title){alert("عنوان آگهی را بنویسید");return;}
+ listings.push({title:title,status:"در انتظار تأیید"});
+ document.getElementById("title").value="";
+ save();
+}
+
+function approve(i){
+ listings[i].status="تأیید شده";
+ save();
+}
+
+function removeListing(i){
+ if(confirm("آیا از حذف این آگهی مطمئن هستید؟")){
+ listings.splice(i,1);
+ save();
+ }
+}
+
+function show(){
+ let list=document.getElementById("list");
+ list.innerHTML="";
+ listings.forEach((item,i)=>{
+  list.innerHTML+=`
+  <div class="listing">
+  <strong>${escapeHTML(item.title)}</strong>
+  <p>وضعیت: ${item.status}</p>
+  <button class="approve" onclick="approve(${i})">تأیید</button>
+  <button class="delete" onclick="removeListing(${i})">حذف</button>
+  </div>`;
+ });
+ document.getElementById("total").textContent=listings.length;
+ document.getElementById("pending").textContent=listings.filter(x=>x.status==="در انتظار تأیید").length;
+ document.getElementById("approved").textContent=listings.filter(x=>x.status==="تأیید شده").length;
+}
+
+function escapeHTML(text){
+ return text.replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+ }[c]));
+}
+
+show();
+</script>
+
+</body>
+</html>
