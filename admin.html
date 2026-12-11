@@ -35,6 +35,26 @@ h2{color:#1264d8}
 <div id="dashboard" class="hidden">
 <div class="card">
 <h2>پنل مدیریت زروکس</h2>
+ <div class="card">
+  <h3>مدیریت آگهی‌های زروکس</h3>
+  <button onclick="loadListings()">به‌روزرسانی آگهی‌ها</button>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>شناسه</th>
+          <th>عنوان</th>
+          <th>دسته‌بندی</th>
+          <th>قیمت</th>
+          <th>شهر</th>
+          <th>وضعیت</th>
+        </tr>
+      </thead>
+      <tbody id="listingsTable"></tbody>
+    </table>
+  </div>
+  <p id="listingsMessage"></p>
+ </div>
 <p>مدیریت کاربران سایت</p>
 <button onclick="loadUsers()">به‌روزرسانی کاربران</button>
 <button class="logout" onclick="logout()">خروج</button>
