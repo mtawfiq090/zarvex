@@ -427,6 +427,40 @@ app.patch(
   }
 );
 
+// Delete listing (Admin only)
+app.delete(
+  "/admin/listings/:id",
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const result = await pool.query(
+        "DELETE FROM listings WHERE id = $1 RETURNING id",
+        [req.params.id]
+      );
+
+      if (result.rowCount === 0) {
+        return res.status(404).json({
+          ok: false,
+          message: "Listing not found"
+        });
+      }
+
+      res.json({
+        ok: true,
+        message: "Listing deleted successfully"
+      });
+
+    } catch (error) {
+      console.error("Delete listing error:", error.message);
+
+      res.status(500).json({
+        ok: false,
+        message: "Failed to delete listing"
+      });
+    }
+  }
+);
+
 // Get all users
 app.get("/admin/users", requireAdmin, async (req, res) => {
   try {
@@ -472,35 +506,7 @@ app.patch(
          WHERE id = $2
          RETURNING id, phone, is_active`,
         [active, req.params.id]
- // Delete listing (Admin only)
-app.delete("/admin/listings/:id", requireAdmin, async (req, res) => {
-  try {
-    const result = await pool.query(
-      "DELETE FROM listings WHERE id = $1 RETURNING id",
-      [req.params.id]
-    );
-
-    if (result.rowCount === 0) {
-      return res.status(404).json({
-        ok: false,
-        message: "Listing not found"
-      });
-    }
-
-    res.json({
-      ok: true,
-      message: "Listing deleted successfully"
-    });
-
-  } catch (error) {
-    console.error("Delete listing error:", error.message);
-    res.status(500).json({
-      ok: false,
-      message: "Failed to delete listing"
-    });
-  }
-}); );
-  
+      );
 
       if (result.rowCount === 0) {
         return res.status(404).json({
@@ -524,34 +530,7 @@ app.delete("/admin/listings/:id", requireAdmin, async (req, res) => {
     }
   }
 );
-// Delete listing (Admin only)
-app.delete("/admin/listings/:id", requireAdmin, async (req, res) => {
-  try {
-    const result = await pool.query(
-      "DELETE FROM listings WHERE id = $1 RETURNING id",
-      [req.params.id]
-    );
 
-    if (result.rowCount === 0) {
-      return res.status(404).json({
-        ok: false,
-        message: "Listing not found"
-      });
-    }
-
-    res.json({
-      ok: true,
-      message: "Listing deleted successfully"
-    });
-
-  } catch (error) {
-    console.error("Delete listing error:", error.message);
-    res.status(500).json({
-      ok: false,
-      message: "Failed to delete listing"
-    });
-  }
-});
 // Initialize database
 async function initializeDatabase() {
 
@@ -591,34 +570,6 @@ async function initializeDatabase() {
 // Start server
 initializeDatabase()
   .then(() => {
-// Delete listing (Admin only)
-app.delete("/admin/listings/:id", requireAdmin, async (req, res) => {
-  try {
-    const result = await pool.query(
-      "DELETE FROM listings WHERE id = $1 RETURNING id",
-      [req.params.id]
-    );
-
-    if (result.rowCount === 0) {
-      return res.status(404).json({
-        ok: false,
-        message: "Listing not found"
-      });
-    }
-
-    res.json({
-      ok: true,
-      message: "Listing deleted successfully"
-    });
-
-  } catch (error) {
-    console.error("Delete listing error:", error.message);
-    res.status(500).json({
-      ok: false,
-      message: "Failed to delete listing"
-    });
-  }
-});  
     app.listen(PORT, () => {
       console.log(
         "ZARVEX API running on port " + PORT
