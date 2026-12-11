@@ -249,6 +249,62 @@ app.get("/db-test", async (req, res) => {
     });
   }
 });
+// Get all users
+app.get("/admin/users", requireAdmin, async (req, res) => {
+  try {
+    const result = await pool.query(
+      "SELECT id, phone, phone_verified, is_active, created_at FROM users ORDER BY id DESC"
+    );
+
+    res.json({
+      ok: true,
+      users: result.rows
+    });
+  } catch (error) {
+    console.error(error.message);
+    res.status(500).json({
+      ok: false,
+      message: "Failed to load users"
+    });
+  }
+});
+
+// Activate or deactivate user
+app.patch("/admin/users/:id/status", requireAdmin, async (req, res) => {
+  try {
+    const { active } = req.body;
+
+    if (typeof active !== "boolean") {
+      return res.status(400).json({
+        ok: false,
+        message: "Invalid status"
+      });
+    }
+
+    const result = await pool.query(
+      "UPDATE users SET is_active = $1 WHERE id = $2 RETURNING id, phone, is_active",
+      [active, req.params.id]
+    );
+
+    if (result.rowCount === 0) {
+      return res.status(404).json({
+        ok: false,
+        message: "User not found"
+      });
+    }
+
+    res.json({
+      ok: true,
+      user: result.rows[0]
+    });
+  } catch (error) {
+    console.error(error.message);
+    res.status(500).json({
+      ok: false,
+      message: "Failed to update user"
+    });
+  }
+});
 async function initializeDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
