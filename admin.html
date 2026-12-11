@@ -203,7 +203,56 @@ async function changeStatus(id,active){
   alert("ارتباط با سرور برقرار نشد");
  }
 }
+async function loadListings() {
+  const message = document.getElementById("listingsMessage");
+  const table = document.getElementById("listingsTable");
 
+  message.textContent = "در حال دریافت آگهی‌ها...";
+  table.innerHTML = "";
+
+  try {
+    const response = await fetch(API_BASE + "/admin/listings", {
+      headers: {
+        Authorization: "Bearer " + token
+      }
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.ok) {
+      message.textContent = data.message || "خطا در دریافت آگهی‌ها";
+      return;
+    }
+
+    if (!data.listings || data.listings.length === 0) {
+      table.innerHTML = "<tr><td colspan='6'>هنوز آگهی ثبت نشده است.</td></tr>";
+    } else {
+      data.listings.forEach(item => {
+        const row = document.createElement("tr");
+
+        [
+          item.id,
+          item.title,
+          item.category,
+          item.price + " " + item.currency,
+          item.city + " - " + item.country,
+          item.is_active ? "فعال" : "غیرفعال"
+        ].forEach(value => {
+          const cell = document.createElement("td");
+          cell.textContent = value ?? "";
+          row.appendChild(cell);
+        });
+
+        table.appendChild(row);
+      });
+    }
+
+    message.textContent = "تعداد آگهی‌ها: " + data.listings.length;
+
+  } catch (error) {
+    message.textContent = "خطا در ارتباط با سرور";
+  }
+}
 async function logout(){
  try{
   await fetch(API_BASE+"/admin/logout",{
