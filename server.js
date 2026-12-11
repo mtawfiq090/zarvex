@@ -270,7 +270,29 @@ app.post("/listings", async (req, res) => {
         message: "Please complete all required fields"
       });
     }
+    // Get all active listings
+app.get("/listings", async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT * FROM listings
+       WHERE is_active = TRUE
+       ORDER BY created_at DESC`
+    );
 
+    res.json({
+      ok: true,
+      listings: result.rows
+    });
+
+  } catch (error) {
+    console.error("Listings error:", error.message);
+
+    res.status(500).json({
+      ok: false,
+      message: "Failed to load listings"
+    });
+  }
+});
     const result = await pool.query(
       `INSERT INTO listings
       (title, category, price, currency, phone, city, country, description)
