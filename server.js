@@ -249,6 +249,52 @@ app.get("/db-test", async (req, res) => {
     });
   }
 });
+// Create a new listing
+app.post("/listings", async (req, res) => {
+  try {
+    const {
+      title,
+      category,
+      price,
+      currency,
+      phone,
+      city,
+      country,
+      description
+    } = req.body;
+
+    if (!title || !category || !price || !currency ||
+        !phone || !city || !country) {
+      return res.status(400).json({
+        ok: false,
+        message: "Please complete all required fields"
+      });
+    }
+
+    const result = await pool.query(
+      `INSERT INTO listings
+      (title, category, price, currency, phone, city, country, description)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING *`,
+      [title, category, String(price), currency,
+       phone, city, country, description || ""]
+    );
+
+    res.status(201).json({
+      ok: true,
+      message: "Listing created successfully",
+      listing: result.rows[0]
+    });
+
+  } catch (error) {
+    console.error("Listing error:", error.message);
+
+    res.status(500).json({
+      ok: false,
+      message: "Failed to create listing"
+    });
+  }
+});
 // Get all users
 app.get("/admin/users", requireAdmin, async (req, res) => {
   try {
