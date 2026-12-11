@@ -10,6 +10,7 @@ const pool = new Pool({
     rejectUnauthorized: false
   }
 });
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -18,15 +19,19 @@ app.use(express.json());
 
 const otpStore = new Map();
 const resendStore = new Map();
-
 const adminSessions = new Map();
 
+// Home
 app.get("/", (req, res) => {
   res.send("ZARVEX API is running");
 });
 
+// Health check
 app.get("/health", (req, res) => {
-  res.json({ ok: true, service: "ZARVEX API" });
+  res.json({
+    ok: true,
+    service: "ZARVEX API"
+  });
 });
 
 // Send OTP using Kavenegar
@@ -36,7 +41,9 @@ function sendKavenegarOtp(phone, code) {
     const template = process.env.KAVENEGAR_TEMPLATE;
 
     if (!apiKey || !template) {
-      return reject(new Error("Kavenegar configuration is missing"));
+      return reject(
+        new Error("Kavenegar configuration is missing")
+      );
     }
 
     const api = Kavenegar.KavenegarApi({
@@ -81,7 +88,9 @@ app.post("/send-otp", async (req, res) => {
       });
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000);
+    const code = Math.floor(
+      100000 + Math.random() * 900000
+    );
 
     await sendKavenegarOtp(phone, code);
 
@@ -113,7 +122,10 @@ app.post("/verify-otp", (req, res) => {
   const phone = String(req.body.phone || "").trim();
   const code = String(req.body.code || "").trim();
 
-  if (!/^09\d{9}$/.test(phone) || !/^\d{6}$/.test(code)) {
+  if (
+    !/^09\d{9}$/.test(phone) ||
+    !/^\d{6}$/.test(code)
+  ) {
     return res.status(400).json({
       ok: false,
       message: "Invalid information"
@@ -173,7 +185,10 @@ app.post("/admin/login", (req, res) => {
     });
   }
 
-  if (username !== savedUsername || password !== savedPassword) {
+  if (
+    username !== savedUsername ||
+    password !== savedPassword
+  ) {
     return res.status(401).json({
       ok: false,
       message: "Incorrect username or password"
@@ -182,7 +197,10 @@ app.post("/admin/login", (req, res) => {
 
   const token = crypto.randomBytes(32).toString("hex");
 
-  adminSessions.set(token, Date.now() + 8 * 60 * 60 * 1000);
+  adminSessions.set(
+    token,
+    Date.now() + 8 * 60 * 60 * 1000
+  );
 
   res.json({
     ok: true,
@@ -194,6 +212,7 @@ app.post("/admin/login", (req, res) => {
 // Admin authentication middleware
 function requireAdmin(req, res, next) {
   const authHeader = req.headers.authorization || "";
+
   const token = authHeader.startsWith("Bearer ")
     ? authHeader.slice(7)
     : "";
@@ -212,7 +231,7 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// Protected admin test route
+// Admin dashboard
 app.get("/admin/dashboard", requireAdmin, (req, res) => {
   res.json({
     ok: true,
@@ -231,15 +250,20 @@ app.post("/admin/logout", requireAdmin, (req, res) => {
     message: "Logged out successfully"
   });
 });
+
+// Database test
 app.get("/db-test", async (req, res) => {
   try {
-    const result = await pool.query("SELECT NOW() AS server_time");
+    const result = await pool.query(
+      "SELECT NOW() AS server_time"
+    );
 
     res.json({
       ok: true,
       message: "PostgreSQL connected successfully",
       time: result.rows[0].server_time
     });
+
   } catch (error) {
     console.error("Database error:", error.message);
 
@@ -249,6 +273,7 @@ app.get("/db-test", async (req, res) => {
     });
   }
 });
+
 // Create a new listing
 app.post("/listings", async (req, res) => {
   try {
@@ -263,14 +288,55 @@ app.post("/listings", async (req, res) => {
       description
     } = req.body;
 
-    if (!title || !category || !price || !currency ||
-        !phone || !city || !country) {
+    if (
+      !title ||
+      !category ||
+      !price ||
+      !currency ||
+      !phone ||
+      !city ||
+      !country
+    ) {
       return res.status(400).json({
         ok: false,
         message: "Please complete all required fields"
       });
     }
-    // Get all active listings
+
+    const result = await pool.query(
+      `INSERT INTO listings
+      (title, category, price, currency, phone, city, country, description)
+      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+      RETURNING *`,
+      [
+        title,
+        category,
+        String(price),
+        currency,
+        phone,
+        city,
+        country,
+        description || ""
+      ]
+    );
+
+    res.status(201).json({
+      ok: true,
+      message: "Listing created successfully",
+      listing: result.rows[0]
+    });
+
+  } catch (error) {
+    console.error("Listing error:", error.message);
+
+    res.status(500).json({
+      ok: false,
+      message: "Failed to create listing"
+    });
+  }
+});
+
+// Get all active listings
 app.get("/listings", async (req, res) => {
   try {
     const result = await pool.query(
@@ -293,43 +359,24 @@ app.get("/listings", async (req, res) => {
     });
   }
 });
-    const result = await pool.query(
-      `INSERT INTO listings
-      (title, category, price, currency, phone, city, country, description)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-      RETURNING *`,
-      [title, category, String(price), currency,
-       phone, city, country, description || ""]
-    );
 
-    res.status(201).json({
-      ok: true,
-      message: "Listing created successfully",
-      listing: result.rows[0]
-    });
-
-  } catch (error) {
-    console.error("Listing error:", error.message);
-
-    res.status(500).json({
-      ok: false,
-      message: "Failed to create listing"
-    });
-  }
-});
 // Get all users
 app.get("/admin/users", requireAdmin, async (req, res) => {
   try {
     const result = await pool.query(
-      "SELECT id, phone, phone_verified, is_active, created_at FROM users ORDER BY id DESC"
+      `SELECT id, phone, phone_verified, is_active, created_at
+       FROM users
+       ORDER BY id DESC`
     );
 
     res.json({
       ok: true,
       users: result.rows
     });
+
   } catch (error) {
     console.error(error.message);
+
     res.status(500).json({
       ok: false,
       message: "Failed to load users"
@@ -338,42 +385,55 @@ app.get("/admin/users", requireAdmin, async (req, res) => {
 });
 
 // Activate or deactivate user
-app.patch("/admin/users/:id/status", requireAdmin, async (req, res) => {
-  try {
-    const { active } = req.body;
+app.patch(
+  "/admin/users/:id/status",
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const { active } = req.body;
 
-    if (typeof active !== "boolean") {
-      return res.status(400).json({
+      if (typeof active !== "boolean") {
+        return res.status(400).json({
+          ok: false,
+          message: "Invalid status"
+        });
+      }
+
+      const result = await pool.query(
+        `UPDATE users
+         SET is_active = $1
+         WHERE id = $2
+         RETURNING id, phone, is_active`,
+        [active, req.params.id]
+      );
+
+      if (result.rowCount === 0) {
+        return res.status(404).json({
+          ok: false,
+          message: "User not found"
+        });
+      }
+
+      res.json({
+        ok: true,
+        user: result.rows[0]
+      });
+
+    } catch (error) {
+      console.error(error.message);
+
+      res.status(500).json({
         ok: false,
-        message: "Invalid status"
+        message: "Failed to update user"
       });
     }
-
-    const result = await pool.query(
-      "UPDATE users SET is_active = $1 WHERE id = $2 RETURNING id, phone, is_active",
-      [active, req.params.id]
-    );
-
-    if (result.rowCount === 0) {
-      return res.status(404).json({
-        ok: false,
-        message: "User not found"
-      });
-    }
-
-    res.json({
-      ok: true,
-      user: result.rows[0]
-    });
-  } catch (error) {
-    console.error(error.message);
-    res.status(500).json({
-      ok: false,
-      message: "Failed to update user"
-    });
   }
-});
+);
+
+// Initialize database
 async function initializeDatabase() {
+
+  // Users table
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
       id SERIAL PRIMARY KEY,
@@ -383,33 +443,43 @@ async function initializeDatabase() {
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     )
   `);
-await pool.query(`
-  CREATE TABLE IF NOT EXISTS listings (
-    id SERIAL PRIMARY KEY,
-    title VARCHAR(150) NOT NULL,
-    category VARCHAR(100) NOT NULL,
-    price VARCHAR(50) NOT NULL,
-    currency VARCHAR(30) NOT NULL,
-    phone VARCHAR(30) NOT NULL,
-    city VARCHAR(100) NOT NULL,
-    country VARCHAR(5) NOT NULL,
-    description TEXT,
-    is_active BOOLEAN DEFAULT TRUE,
-    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
-  )
-`);
 
-console.log("Listings table created successfully");
   console.log("Users table created successfully");
+
+  // Listings table
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS listings (
+      id SERIAL PRIMARY KEY,
+      title VARCHAR(150) NOT NULL,
+      category VARCHAR(100) NOT NULL,
+      price VARCHAR(50) NOT NULL,
+      currency VARCHAR(30) NOT NULL,
+      phone VARCHAR(30) NOT NULL,
+      city VARCHAR(100) NOT NULL,
+      country VARCHAR(5) NOT NULL,
+      description TEXT,
+      is_active BOOLEAN DEFAULT TRUE,
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  console.log("Listings table created successfully");
 }
 
+// Start server
 initializeDatabase()
   .then(() => {
     app.listen(PORT, () => {
-      console.log("ZARVEX API running on port " + PORT);
+      console.log(
+        "ZARVEX API running on port " + PORT
+      );
     });
   })
   .catch((error) => {
-    console.error("Database initialization failed:", error.message);
+    console.error(
+      "Database initialization failed:",
+      error.message
+    );
+
     process.exit(1);
   });
