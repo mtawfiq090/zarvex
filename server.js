@@ -77,3 +77,20 @@ app.delete(
     }
   }
 );
+// Start server
+initializeDatabase()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(
+        "ZARVEX API running on port " + PORT
+      );
+    });
+  })
+  .catch((error) => {
+    console.error(
+      "Database initialization failed:",
+      error.message
+    );
+
+    process.exit(1);
+  });
