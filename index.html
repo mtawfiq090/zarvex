@@ -112,6 +112,331 @@
     </div>
   </footer>
 <script>
+const API_BASE = "https://zarvex-api.onrender.com";
+
+const sampleListings = [
+  {title:"گوشی هوشمند تمیز و سالم",category:"موبایل و دیجیتال",price:"۸٬۵۰۰٬۰۰۰",currency:"تومان",city:"تهران",country:"IR",phone:"09000000000",icon:"📱"},
+  {title:"میز و صندلی خانگی",category:"خانه و آشپزخانه",price:"۴٬۰۰۰٬۰۰۰",currency:"تومان",city:"مشهد",country:"IR",phone:"09000000000",icon:"🪑"},
+  {title:"لباس نو",category:"پوشاک",price:"۱٬۲۰۰",currency:"افغانی",city:"کابل",country:"AF",phone:"0700000000",icon:"👕"},
+  {title:"خدمات تعمیرات",category:"خدمات",price:"توافقی",currency:"افغانی",city:"هرات",country:"AF",phone:"0700000000",icon:"🧰"}
+];
+
+const icons = {
+  "موبایل و دیجیتال":"📱",
+  "خانه و آشپزخانه":"🏠",
+  "وسایل نقلیه":"🚗",
+  "پوشاک":"👕",
+  "خدمات":"🧰",
+  "سایر":"📦"
+};
+
+let serverListings = [];
+let authMode = "login";
+let otpSent = false;
+
+function getUserListings(){
+  try {
+    return JSON.parse(localStorage.getItem("zarvexListings") || "[]");
+  } catch(e) {
+    return [];
+  }
+}
+
+function openAuth(mode){
+  authMode = mode;
+  otpSent = false;
+
+  const isRegister = mode === "register";
+  document.getElementById("authForm").reset();
+
+  document.getElementById("authTitle").textContent =
+    isRegister ? "ثبت‌نام در زروکس" : "ورود به زروکس";
+
+  document.getElementById("authName").style.display =
+    isRegister ? "block" : "none";
+
+  document.getElementById("authName").required = isRegister;
+
+  document.getElementById("authPassword").style.display = "none";
+  document.getElementById("authPassword").required = false;
+
+  document.getElementById("authOtp").style.display = "none";
+  document.getElementById("authOtp").required = false;
+
+  document.getElementById("authPhone").disabled = false;
+
+  document.getElementById("authSubmit").textContent =
+    isRegister ? "ارسال کد تأیید" : "ورود";
+
+  document.getElementById("authSwitchText").textContent =
+    isRegister ? "قبلاً حساب ساخته‌ای؟" : "حساب کاربری نداری؟";
+
+  document.getElementById("authSwitchButton").textContent =
+    isRegister ? "وارد شو" : "ثبت‌نام کن";
+
+  document.getElementById("authSwitchButton").onclick =
+    () => openAuth(isRegister ? "login" : "register");
+
+  document.getElementById("authNote").textContent =
+    isRegister
+    ? "شماره موبایل ایران را با فرمت 09xxxxxxxxx وارد کنید."
+    : "ورود کامل هنوز فعال نشده است؛ فعلاً ثبت‌نام و تأیید شماره را انجام دهید.";
+
+  document.getElementById("authModal").classList.add("show");
+}
+
+function closeAuth(){
+  document.getElementById("authModal").classList.remove("show");
+}
+
+document.getElementById("authForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  if(authMode !== "register"){
+    alert("ورود کامل هنوز راه‌اندازی نشده است. ابتدا ثبت‌نام کنید.");
+    return;
+  }
+
+  const phone = document.getElementById("authPhone").value.trim();
+  const submit = document.getElementById("authSubmit");
+
+  submit.disabled = true;
+
+  try {
+    if(!otpSent){
+
+      const response = await fetch(API_BASE + "/send-otp", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({phone})
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if(!response.ok){
+        throw new Error(data.message || data.error || "ارسال کد انجام نشد.");
+      }
+
+      otpSent = true;
+
+      document.getElementById("authOtp").style.display = "block";
+      document.getElementById("authOtp").required = true;
+      document.getElementById("authPhone").disabled = true;
+
+      submit.textContent = "تأیید کد پیامک";
+
+      document.getElementById("authNote").textContent =
+        "کد پیامک ارسال شد. کد ۶ رقمی را وارد کنید.";
+
+      alert("درخواست ارسال کد ثبت شد. پیامک را بررسی کنید.");
+
+    } else {
+
+      const code = document.getElementById("authOtp").value.trim();
+
+      const response = await fetch(API_BASE + "/verify-otp", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({phone,code})
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if(!response.ok || data.verified !== true){
+        throw new Error(data.message || data.error || "کد تأیید درست نیست یا منقضی شده است.");
+      }
+
+      alert("شماره موبایل با موفقیت تأیید شد. ساخت حساب کامل هنوز در مرحله بعدی توسعه است.");
+      closeAuth();
+    }
+
+  } catch(err) {
+    alert(err.message || "ارتباط با سرور برقرار نشد.");
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+const translations = {
+  fa:{
+    tagline:"زروکس | بازار آنلاین",
+    search:"دنبال چه چیزی می‌گردی؟",
+    searchBtn:"جست‌وجو",
+    login:"ورود",
+    register:"ثبت‌نام",
+    add:"＋ ثبت آگهی",
+    hero:"هر چیزی را پیدا کن، هر چیزی را بفروش!",
+    heroDesc:"زروکس؛ بازار آنلاین برای مردم ایران و افغانستان. آگهی بگذار، جست‌وجو کن و مستقیم با فروشنده ارتباط بگیر."
+  },
+  ps:{
+    tagline:"زروکس | انلاین بازار",
+    search:"څه شی لټوئ؟",
+    searchBtn:"لټون",
+    login:"ننوتل",
+    register:"نوم‌لیکنه",
+    add:"＋ اعلان ثبت کړئ",
+    hero:"هر څه ومومئ، هر څه وپلورئ!",
+    heroDesc:"زروکس؛ د ایران او افغانستان خلکو لپاره انلاین بازار. اعلان خپور کړئ او له پلورونکي سره مستقیم اړیکه ونیسئ."
+  },
+  en:{
+    tagline:"ZARVEX | Online Marketplace",
+    search:"What are you looking for?",
+    searchBtn:"Search",
+    login:"Log in",
+    register:"Sign up",
+    add:"＋ Post an ad",
+    hero:"Find anything. Sell anything!",
+    heroDesc:"ZARVEX is a marketplace for Iran and Afghanistan. Post listings, search products and contact sellers directly."
+  }
+};
+
+function setLanguage(lang){
+  const t = translations[lang] || translations.fa;
+
+  document.documentElement.lang = lang === "ps" ? "ps" : lang;
+  document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
+
+  document.querySelector(".logo small").textContent = t.tagline;
+  document.getElementById("searchInput").placeholder = t.search;
+  document.querySelector(".search .btn").textContent = t.searchBtn;
+
+  const buttons = document.querySelectorAll(".nav > button");
+
+  if(buttons[0]) buttons[0].textContent = t.login;
+  if(buttons[1]) buttons[1].textContent = t.register;
+
+  document.querySelector(".nav > a.btn.green").textContent = t.add;
+  document.querySelector(".hero h1").textContent = t.hero;
+  document.querySelector(".hero p").textContent = t.heroDesc;
+}
+
+function escapeHtml(value){
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function renderListings(){
+
+  const country = document.getElementById("country").value;
+  const query = document.getElementById("searchInput").value.trim().toLowerCase();
+  const category = document.getElementById("categoryFilter").value;
+
+  const all = [
+    ...serverListings,
+    ...getUserListings(),
+    ...sampleListings
+  ];
+
+  const filtered = all
+    .filter(x => x.country === country)
+    .filter(x => !category || x.category === category)
+    .filter(x =>
+      (String(x.title || "") + " " +
+       String(x.city || "") + " " +
+       String(x.category || "")).toLowerCase().includes(query)
+    );
+
+  const grid = document.getElementById("listingGrid");
+
+  if(!filtered.length){
+    grid.innerHTML =
+      '<div class="empty">هنوز آگهی‌ای در این بخش نیست. اولین آگهی را ثبت کن.</div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(x => `
+    <article class="card">
+      <div class="pic">${escapeHtml(x.icon || icons[x.category] || "📦")}</div>
+      <div class="cardbody">
+        <h3>${escapeHtml(x.title)}</h3>
+        <div class="price">${escapeHtml(x.price)} ${escapeHtml(x.currency)}</div>
+        <div class="meta">📍 ${escapeHtml(x.city)} · ${escapeHtml(x.category)}</div>
+        <a class="btn"
+           href="https://wa.me/${String(x.phone || "").replace(/\D/g,'')}"
+           target="_blank"
+           rel="noopener">تماس با فروشنده</a>
+      </div>
+    </article>
+  `).join("");
+}
+
+function chooseCategory(category){
+  document.getElementById("categoryFilter").value = category;
+  renderListings();
+  document.getElementById("listingGrid").scrollIntoView({behavior:"smooth"});
+}
+
+async function loadListings(){
+  try {
+    const response = await fetch(API_BASE + "/listings");
+    if(!response.ok) throw new Error("خطا در دریافت آگهی‌ها");
+
+    const data = await response.json();
+
+    serverListings = Array.isArray(data)
+      ? data
+      : Array.isArray(data.listings)
+        ? data.listings
+        : [];
+
+  } catch(error) {
+    console.error("Loading listings:", error);
+  }
+
+  renderListings();
+}
+
+document.getElementById("listingForm").addEventListener("submit", async e => {
+  e.preventDefault();
+
+  const button = e.target.querySelector('button[type="submit"]');
+  button.disabled = true;
+
+  const item = {
+    title:document.getElementById("title").value.trim(),
+    category:document.getElementById("newCategory").value,
+    price:document.getElementById("price").value.trim(),
+    phone:document.getElementById("phone").value.trim(),
+    city:document.getElementById("city").value.trim(),
+    currency:document.getElementById("currency").value,
+    description:document.getElementById("description").value.trim(),
+    country:document.getElementById("country").value
+  };
+
+  try {
+    const response = await fetch(API_BASE + "/listings", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(item)
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if(!response.ok || data.ok === false){
+      throw new Error(data.message || data.error || "ثبت آگهی انجام نشد.");
+    }
+
+    e.target.reset();
+
+    alert("آگهی با موفقیت برای ثبت در سرور ارسال شد.");
+
+    await loadListings();
+
+  } catch(error) {
+    alert(error.message || "ارتباط با سرور برقرار نشد.");
+  } finally {
+    button.disabled = false;
+  }
+});
+
+renderListings();
+loadListings();
+</script>
   const sampleListings = [
     {title:"گوشی هوشمند تمیز و سالم",category:"موبایل و دیجیتال",price:"۸٬۵۰۰٬۰۰۰",currency:"تومان",city:"تهران",country:"IR",phone:"09000000000",icon:"📱"},
     {title:"میز و صندلی خانگی",category:"خانه و آشپزخانه",price:"۴٬۰۰۰٬۰۰۰",currency:"تومان",city:"مشهد",country:"IR",phone:"09000000000",icon:"🪑"},
@@ -121,95 +446,6 @@
   const icons={"موبایل و دیجیتال":"📱","خانه و آشپزخانه":"🏠","وسایل نقلیه":"🚗","پوشاک":"👕","خدمات":"🧰","سایر":"📦"};
   function getUserListings(){try{return JSON.parse(localStorage.getItem("zarvexListings")||"[]")}catch(e){return []}}
   const API_BASE = "https://zarvex-api.onrender.com";
-  let authMode = "login";
-  let otpSent = false;
-  function openAuth(mode){
-    authMode=mode; otpSent=false;
-    const isRegister=mode==="register";
-    document.getElementById("authForm").reset();
-    document.getElementById("authTitle").textContent=isRegister?"ثبت‌نام در زروکس":"ورود به زروکس";
-    document.getElementById("authName").style.display=isRegister?"block":"none";
-    document.getElementById("authName").required=isRegister;
-    document.getElementById("authPassword").style.display="none";
-    document.getElementById("authPassword").required=false;
-    document.getElementById("authOtp").style.display="none";
-    document.getElementById("authOtp").required=false;
-    document.getElementById("authPhone").disabled=false;
-    document.getElementById("authSubmit").textContent=isRegister?"ارسال کد تأیید":"ورود";
-    document.getElementById("authSwitchText").textContent=isRegister?"قبلاً حساب ساخته‌ای؟":"حساب کاربری نداری؟";
-    document.getElementById("authSwitchButton").textContent=isRegister?"وارد شو":"ثبت‌نام کن";
-    document.getElementById("authSwitchButton").onclick=()=>openAuth(isRegister?"login":"register");
-    document.getElementById("authNote").textContent=isRegister?"شماره موبایل ایران را با فرمت 09xxxxxxxxx وارد کنید. کد تأیید از طریق پیامک ارسال می‌شود.":"ورود کامل هنوز فعال نشده است؛ فعلاً ثبت‌نام و تأیید شماره موبایل را انجام دهید.";
-    document.getElementById("authModal").classList.add("show");
-  }
-  function closeAuth(){document.getElementById("authModal").classList.remove("show")}
-  document.getElementById("authForm").addEventListener("submit",async e=>{
-    e.preventDefault();
-    if(authMode!=="register") { alert("ورود کامل هنوز راه‌اندازی نشده است. ابتدا ثبت‌نام و تأیید شماره را انجام دهید."); return; }
-    const phone=document.getElementById("authPhone").value.trim();
-    const submit=document.getElementById("authSubmit");
-    submit.disabled=true;
-    try {
-      if(!otpSent) {
-        const response=await fetch(API_BASE+"/send-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone})});
-        const data=await response.json().catch(()=>({}));
-        if(!response.ok) throw new Error(data.message||data.error||"ارسال کد انجام نشد. شماره و تنظیمات پیامک را بررسی کنید.");
-        otpSent=true;
-        document.getElementById("authOtp").style.display="block";
-        document.getElementById("authOtp").required=true;
-        document.getElementById("authPhone").disabled=true;
-        submit.textContent="تأیید کد پیامک";
-        document.getElementById("authNote").textContent="کد پیامک ارسال شد. کد ۶ رقمی را وارد کنید.";
-        alert("درخواست ارسال کد ثبت شد. پیامک را بررسی کنید.");
-      } else {
-        const code=document.getElementById("authOtp").value.trim();
-        const response=await fetch(API_BASE+"/verify-otp",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone,code})});
-        const data=await response.json().catch(()=>({}));
-        if(!response.ok||data.verified!==true) throw new Error(data.message||data.error||"کد تأیید درست نیست یا منقضی شده است.");
-        alert("شماره موبایل با موفقیت تأیید شد. ساخت حساب و ورود کامل هنوز در مرحله بعدی توسعه است.");
-        closeAuth();
-      }
-    } catch(err) { alert(err.message||"ارتباط با سرور برقرار نشد."); }
-    finally { submit.disabled=false; }
-  });
-  const translations={
-    fa:{tagline:"زروکس | بازار آنلاین",search:"دنبال چه چیزی می‌گردی؟",searchBtn:"جست‌وجو",login:"ورود",register:"ثبت‌نام",add:"＋ ثبت آگهی",hero:"هر چیزی را پیدا کن، هر چیزی را بفروش!",heroDesc:"زروکس؛ بازار آنلاین برای مردم ایران و افغانستان. آگهی بگذار، جست‌وجو کن و مستقیم با فروشنده ارتباط بگیر."},
-    ps:{tagline:"زروکس | انلاین بازار",search:"څه شی لټوئ؟",searchBtn:"لټون",login:"ننوتل",register:"نوم‌لیکنه",add:"＋ اعلان ثبت کړئ",hero:"هر څه ومومئ، هر څه وپلورئ!",heroDesc:"زروکس؛ د ایران او افغانستان خلکو لپاره انلاین بازار. اعلان خپور کړئ او له پلورونکي سره مستقیم اړیکه ونیسئ."},
-    en:{tagline:"ZARVEX | Online Marketplace",search:"What are you looking for?",searchBtn:"Search",login:"Log in",register:"Sign up",add:"＋ Post an ad",hero:"Find anything. Sell anything!",heroDesc:"ZARVEX is a marketplace for Iran and Afghanistan. Post listings, search products and contact sellers directly."}
-  };
-  function setLanguage(lang){
-    const t=translations[lang]||translations.fa;
-    document.documentElement.lang=lang==="ps"?"ps":lang;
-    document.documentElement.dir=lang==="en"?"ltr":"rtl";
-    document.querySelector(".logo small").textContent=t.tagline;
-    document.getElementById("searchInput").placeholder=t.search;
-    document.querySelector(".search .btn").textContent=t.searchBtn;
-    const navButtons=document.querySelectorAll(".nav > button");
-    if(navButtons[0])navButtons[0].textContent=t.login;
-    if(navButtons[1])navButtons[1].textContent=t.register;
-    document.querySelector(".nav > a.btn.green").textContent=t.add;
-    document.querySelector(".hero h1").textContent=t.hero;
-    document.querySelector(".hero p").textContent=t.heroDesc;
-  }
-  function renderListings(){
-    const country=document.getElementById("country").value, q=document.getElementById("searchInput").value.trim().toLowerCase(), cat=document.getElementById("categoryFilter").value;
-    const all=[...getUserListings(),...sampleListings].filter(x=>x.country===country).filter(x=>!cat||x.category===cat).filter(x=>(x.title+" "+x.city+" "+x.category).toLowerCase().includes(q));
-    const grid=document.getElementById("listingGrid");
-    if(!all.length){grid.innerHTML='<div class="empty">هنوز آگهی‌ای در این بخش نیست. اولین آگهی را ثبت کن.</div>';return}
-    grid.innerHTML=all.map(x=>`<article class="card"><div class="pic">${x.icon||icons[x.category]||"📦"}</div><div class="cardbody"><h3>${escapeHtml(x.title)}</h3><div class="price">${escapeHtml(x.price)} ${escapeHtml(x.currency)}</div><div class="meta">📍 ${escapeHtml(x.city)} · ${escapeHtml(x.category)}</div><a class="btn" href="https://wa.me/${String(x.phone).replace(/\D/g,'')}" target="_blank" rel="noopener">تماس با فروشنده</a></div></article>`).join("");
-  }
-  function escapeHtml(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-  function chooseCategory(c){document.getElementById("categoryFilter").value=c;renderListings();document.getElementById("listingGrid").scrollIntoView({behavior:"smooth"})}
-  document.getElementById("listingForm").addEventListener("submit",e=>{
-    e.preventDefault();
-    const country=document.getElementById("country").value;
-    const item={title:document.getElementById("title").value.trim(),category:document.getElementById("newCategory").value,price:document.getElementById("price").value.trim(),phone:document.getElementById("phone").value.trim(),city:document.getElementById("city").value.trim(),currency:document.getElementById("currency").value,description:document.getElementById("description").value.trim(),country};
-    if(!item.title||!item.category||!item.phone||!item.city){alert("لطفاً موارد ضروری را کامل کن.");return}
-    const arr=getUserListings();arr.unshift(item);localStorage.setItem("zarvexListings",JSON.stringify(arr));
-    e.target.reset();alert("آگهی در همین مرورگر ذخیره شد. برای انتشار عمومی باید سرور فعال شود.");renderListings();
-  });
-  renderListings()
-  <scrip>
    const API_BASE = "https://zarvex-api.onrender.com";
 
 const sampleListings = [
