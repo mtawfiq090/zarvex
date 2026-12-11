@@ -380,8 +380,6 @@ app.get("/admin/listings", requireAdmin, async (req, res) => {
   }
 });
 // Get all listings for admin
-app.get("/admin/listings", requireAdmin, async (req, res) => {
-  try {
     const result = await pool.query(
       "SELECT * FROM listings ORDER BY created_at DESC"
     );
