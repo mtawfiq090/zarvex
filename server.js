@@ -249,6 +249,27 @@ app.get("/db-test", async (req, res) => {
     });
   }
 });
-app.listen(PORT, () => {
-  console.log("ZARVEX API running on port " + PORT);
-});
+async function initializeDatabase() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS users (
+      id SERIAL PRIMARY KEY,
+      phone VARCHAR(20) UNIQUE NOT NULL,
+      phone_verified BOOLEAN DEFAULT FALSE,
+      is_active BOOLEAN DEFAULT TRUE,
+      created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  console.log("Users table created successfully");
+}
+
+initializeDatabase()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log("ZARVEX API running on port " + PORT);
+    });
+  })
+  .catch((error) => {
+    console.error("Database initialization failed:", error.message);
+    process.exit(1);
+  });
