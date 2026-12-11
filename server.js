@@ -231,7 +231,24 @@ app.post("/admin/logout", requireAdmin, (req, res) => {
     message: "Logged out successfully"
   });
 });
+app.get("/db-test", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT NOW() AS server_time");
 
+    res.json({
+      ok: true,
+      message: "PostgreSQL connected successfully",
+      time: result.rows[0].server_time
+    });
+  } catch (error) {
+    console.error("Database error:", error.message);
+
+    res.status(500).json({
+      ok: false,
+      message: "Database connection failed"
+    });
+  }
+});
 app.listen(PORT, () => {
   console.log("ZARVEX API running on port " + PORT);
 });
