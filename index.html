@@ -447,7 +447,19 @@
 
       <a class="logo" href="#">
         ZARVEX
-        <small>زروکس | بازار آنلاین</small>
+        <button class="btn light" type="button" onclick="toggleNotifications()" style="position:relative">
+  🔔 اعلان‌ها
+  <span id="notificationCount" style="color:red;font-weight:bold">3</span>
+</button>
+
+<div id="notificationBox" style="display:none;position:absolute;top:75px;left:15px;z-index:100;background:white;color:#172033;width:300px;padding:18px;border-radius:15px;box-shadow:0 5px 25px #0003">
+  <h3>اعلان‌های شما</h3>
+  <p>⏳ آگهی شما در انتظار تأیید مدیر است.</p>
+  <p>✅ آگهی شما تأیید شد.</p>
+  <p>📢 به زروکس خوش آمدید.</p>
+  <button onclick="toggleNotifications()" class="btn">بستن</button>
+</div>
+     <a class="btn green" href="#add">＋ ثبت آگهی</a>   <small>زروکس | بازار آنلاین</small>
       </a>
 
       <div class="search">
