@@ -315,7 +315,23 @@ async function initializeDatabase() {
       created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
     )
   `);
+await pool.query(`
+  CREATE TABLE IF NOT EXISTS listings (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(150) NOT NULL,
+    category VARCHAR(100) NOT NULL,
+    price VARCHAR(50) NOT NULL,
+    currency VARCHAR(30) NOT NULL,
+    phone VARCHAR(30) NOT NULL,
+    city VARCHAR(100) NOT NULL,
+    country VARCHAR(5) NOT NULL,
+    description TEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+  )
+`);
 
+console.log("Listings table created successfully");
   console.log("Users table created successfully");
 }
 
