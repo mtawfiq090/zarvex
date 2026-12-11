@@ -249,6 +249,7 @@ app.get("/db-test", async (req, res) => {
     });
   }
 });
+req.params.id
 async function initializeDatabase() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS users (
